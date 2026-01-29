@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Let Me Claude That For You</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --terminal-bg: #0d0d1a;
+            --text-color: #e0e0e0;
+            --claude-orange: #da7756;
+            --claude-tan: #d4a574;
+            --prompt-color: #8b8b9e;
+            --success-color: #4ade80;
+            --border-color: #2d2d44;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'JetBrains Mono', monospace;
+            background: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2rem;
+            background: linear-gradient(135deg, var(--claude-orange), var(--claude-tan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--prompt-color);
+            margin-bottom: 40px;
+            font-size: 0.9rem;
+        }
+
+        /* Input Form Styles */
+        .input-section {
+            background: var(--terminal-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .input-section label {
+            display: block;
+            margin-bottom: 12px;
+            color: var(--claude-tan);
+            font-size: 0.9rem;
+        }
+
+        .input-section textarea {
+            width: 100%;
+            height: 120px;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-color);
+            font-family: inherit;
+            font-size: 0.95rem;
+            padding: 15px;
+            resize: vertical;
+            margin-bottom: 20px;
+        }
+
+        .input-section textarea:focus {
+            outline: none;
+            border-color: var(--claude-orange);
+        }
+
+        .generate-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--claude-orange), var(--claude-tan));
+            border: none;
+            border-radius: 8px;
+            color: #1a1a2e;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(218, 119, 86, 0.3);
+        }
+
+        /* Generated Link Section */
+        .link-section {
+            background: var(--terminal-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            display: none;
+        }
+
+        .link-section.visible {
+            display: block;
+        }
+
+        .link-section label {
+            display: block;
+            margin-bottom: 12px;
+            color: var(--success-color);
+            font-size: 0.9rem;
+        }
+
+        .link-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        .link-container input {
+            flex: 1;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-color);
+            font-family: inherit;
+            font-size: 0.85rem;
+            padding: 12px 15px;
+        }
+
+        .copy-btn {
+            padding: 12px 20px;
+            background: var(--border-color);
+            border: none;
+            border-radius: 8px;
+            color: var(--text-color);
+            font-family: inherit;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .copy-btn:hover {
+            background: var(--claude-orange);
+            color: var(--terminal-bg);
+        }
+
+        .copy-btn.copied {
+            background: var(--success-color);
+            color: var(--terminal-bg);
+        }
+
+        /* Terminal Animation Styles */
+        .terminal-section {
+            display: none;
+        }
+
+        .terminal-section.visible {
+            display: block;
+        }
+
+        .terminal {
+            background: var(--terminal-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .terminal-header {
+            background: var(--border-color);
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .terminal-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        .terminal-dot.red { background: #ff5f57; }
+        .terminal-dot.yellow { background: #ffbd2e; }
+        .terminal-dot.green { background: #28c840; }
+
+        .terminal-title {
+            flex: 1;
+            text-align: center;
+            color: var(--prompt-color);
+            font-size: 0.85rem;
+        }
+
+        .terminal-body {
+            padding: 20px;
+            min-height: 300px;
+        }
+
+        .terminal-line {
+            margin-bottom: 8px;
+            line-height: 1.6;
+        }
+
+        .prompt-symbol {
+            color: var(--claude-orange);
+            margin-right: 8px;
+        }
+
+        .command-text {
+            color: var(--text-color);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 10px;
+            height: 1.2em;
+            background: var(--claude-orange);
+            animation: blink 1s step-end infinite;
+            vertical-align: text-bottom;
+        }
+
+        @keyframes blink {
+            50% { opacity: 0; }
+        }
+
+        .claude-response {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(218, 119, 86, 0.1);
+            border-left: 3px solid var(--claude-orange);
+            border-radius: 0 8px 8px 0;
+            display: none;
+        }
+
+        .claude-response.visible {
+            display: block;
+        }
+
+        .claude-label {
+            color: var(--claude-orange);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .claude-message {
+            color: var(--prompt-color);
+            line-height: 1.6;
+        }
+
+        .claude-message a {
+            color: var(--claude-tan);
+            text-decoration: none;
+        }
+
+        .claude-message a:hover {
+            text-decoration: underline;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 40px;
+            text-align: center;
+            color: var(--prompt-color);
+            font-size: 0.8rem;
+        }
+
+        .footer a {
+            color: var(--claude-tan);
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 600px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .link-container {
+                flex-direction: column;
+            }
+
+            .copy-btn {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Input Section (Create Link) -->
+        <div class="input-section" id="inputSection">
+            <h1>Let Me Claude That For You</h1>
+            <p class="subtitle">For when your friends could have just asked Claude Code</p>
+
+            <label for="promptInput">Enter the prompt you want to demonstrate:</label>
+            <textarea id="promptInput" placeholder="e.g., How do I center a div in CSS?"></textarea>
+
+            <button class="generate-btn" onclick="generateLink()">Generate Link</button>
+        </div>
+
+        <!-- Generated Link Section -->
+        <div class="link-section" id="linkSection">
+            <label>Share this link with your friend:</label>
+            <div class="link-container">
+                <input type="text" id="generatedLink" readonly>
+                <button class="copy-btn" id="copyBtn" onclick="copyLink()">Copy</button>
+            </div>
+        </div>
+
+        <!-- Terminal Animation Section -->
+        <div class="terminal-section" id="terminalSection">
+            <h1>Let Me Claude That For You</h1>
+            <p class="subtitle">Watch and learn...</p>
+
+            <div class="terminal">
+                <div class="terminal-header">
+                    <div class="terminal-dot red"></div>
+                    <div class="terminal-dot yellow"></div>
+                    <div class="terminal-dot green"></div>
+                    <span class="terminal-title">claude</span>
+                </div>
+                <div class="terminal-body">
+                    <div class="terminal-line">
+                        <span class="prompt-symbol">$</span>
+                        <span class="command-text" id="commandText"></span>
+                        <span class="cursor" id="cursor"></span>
+                    </div>
+                    <div class="claude-response" id="claudeResponse">
+                        <div class="claude-label">Claude:</div>
+                        <div class="claude-message">
+                            Was that so hard? Next time, try <a href="https://claude.ai/code" target="_blank">Claude Code</a> first!
+                            <br><br>
+                            <a href="?" onclick="goHome(event)">Create your own link</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Inspired by <a href="https://lmgtfy.app" target="_blank">Let Me Google That For You</a></p>
+            <p style="margin-top: 8px;">Powered by <a href="https://claude.ai" target="_blank">Claude</a> from Anthropic</p>
+        </div>
+    </div>
+
+    <script>
+        // Check if we have a query parameter
+        const urlParams = new URLSearchParams(window.location.search);
+        const query = urlParams.get('q');
+
+        if (query) {
+            // Show terminal animation
+            showTerminalAnimation(decodeURIComponent(query));
+        }
+
+        function showTerminalAnimation(prompt) {
+            document.getElementById('inputSection').style.display = 'none';
+            document.getElementById('terminalSection').classList.add('visible');
+
+            const commandText = document.getElementById('commandText');
+            const cursor = document.getElementById('cursor');
+            const claudeResponse = document.getElementById('claudeResponse');
+
+            // Type "claude " first
+            const prefix = 'claude "';
+            const suffix = '"';
+            const fullCommand = prefix + prompt + suffix;
+
+            let i = 0;
+            const typingSpeed = 50; // ms per character
+
+            function typeCharacter() {
+                if (i < fullCommand.length) {
+                    commandText.textContent += fullCommand.charAt(i);
+                    i++;
+                    setTimeout(typeCharacter, typingSpeed + Math.random() * 30);
+                } else {
+                    // Done typing, wait a moment then "execute"
+                    setTimeout(() => {
+                        cursor.style.display = 'none';
+                        setTimeout(() => {
+                            claudeResponse.classList.add('visible');
+                        }, 500);
+                    }, 800);
+                }
+            }
+
+            // Start typing after a short delay
+            setTimeout(typeCharacter, 1000);
+        }
+
+        function generateLink() {
+            const prompt = document.getElementById('promptInput').value.trim();
+
+            if (!prompt) {
+                alert('Please enter a prompt first!');
+                return;
+            }
+
+            const baseUrl = window.location.origin + window.location.pathname;
+            const encodedPrompt = encodeURIComponent(prompt);
+            const link = `${baseUrl}?q=${encodedPrompt}`;
+
+            document.getElementById('generatedLink').value = link;
+            document.getElementById('linkSection').classList.add('visible');
+        }
+
+        function copyLink() {
+            const linkInput = document.getElementById('generatedLink');
+            linkInput.select();
+            linkInput.setSelectionRange(0, 99999); // For mobile
+
+            navigator.clipboard.writeText(linkInput.value).then(() => {
+                const copyBtn = document.getElementById('copyBtn');
+                copyBtn.textContent = 'Copied!';
+                copyBtn.classList.add('copied');
+
+                setTimeout(() => {
+                    copyBtn.textContent = 'Copy';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            });
+        }
+
+        function goHome(event) {
+            event.preventDefault();
+            window.location.href = window.location.pathname;
+        }
+    </script>
+</body>
+</html>
